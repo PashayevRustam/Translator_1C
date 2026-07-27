@@ -232,6 +232,37 @@ public class OpenAITranslator {
                 .replace("\"", "\\\"");
     }
 
+    private String sanitizeJson(String json) {
+
+        StringBuilder result = new StringBuilder();
+
+        boolean inString = false;
+
+        for (int i = 0; i < json.length(); i++) {
+
+            char c = json.charAt(i);
+
+            if (c == '"' && (i == 0 || json.charAt(i - 1) != '\\')) {
+                inString = !inString;
+            }
+
+            if (inString) {
+
+                switch (c) {
+                    case '\t' -> result.append("\\t");
+                    case '\r' -> result.append("\\r");
+                    case '\n' -> result.append("\\n");
+                    default -> result.append(c);
+                }
+
+            } else {
+                result.append(c);
+            }
+        }
+
+        return result.toString();
+    }
+
     private Map<Integer, String> parseResponse(String response)
             throws Exception {
 
@@ -268,6 +299,8 @@ public class OpenAITranslator {
 //        System.out.println("=================================");
 
         json = json.trim();
+
+        json = sanitizeJson(json);
 
         if (json.startsWith("```json")) {
             json = json.substring(7);

@@ -46,38 +46,37 @@ public class TranslationRepository {
 
     }
 
-    public List<TranslationRecord> getNotTranslated() throws SQLException {
+    public List<TranslationRecord> getNotTranslated(int limit) throws SQLException {
 
-        List<TranslationRecord> result =
-                new ArrayList<>();
+        List<TranslationRecord> result = new ArrayList<>();
 
-        Connection connection =
-                Database.getConnection();
-
-        String sql =
-                """
-                SELECT source
-                FROM translations
-                WHERE translated = 0
-                ORDER BY id
-                """;
+        String sql = """
+    SELECT
+        id,
+        source
+    FROM translations
+    WHERE translated = 0
+    ORDER BY id
+    LIMIT ?
+    """;
 
         try (PreparedStatement statement =
-                     connection.prepareStatement(sql);
+                     Database.getConnection().prepareStatement(sql)) {
 
-             ResultSet rs = statement.executeQuery()) {
+            statement.setInt(1, limit);
 
-            while (rs.next()) {
+            try (ResultSet rs = statement.executeQuery()) {
 
-                result.add(
+                while (rs.next()) {
 
-                        new TranslationRecord(
+                    TranslationRecord record = new TranslationRecord(
+                            rs.getLong("id"),
+                            rs.getString("source")
+                    );
 
-                                rs.getString("source")
+                    result.add(record);
 
-                        )
-
-                );
+                }
 
             }
 
@@ -87,8 +86,41 @@ public class TranslationRepository {
 
     }
 
-    public void updateTranslation(String source,
-                                  String target) throws SQLException {
+    public void updateTranslation(long id,
+                                  String target)
+            throws SQLException {
+
+        String sql = """
+        UPDATE translations
+        SET
+            target = ?,
+            translated = 1,
+            translated_at = CURRENT_TIMESTAMP,
+            last_error = NULL,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """;
+
+        try (PreparedStatement statement =
+                     Database.getConnection().prepareStatement(sql)) {
+
+            statement.setString(1, target);
+            statement.setLong(2, id);
+
+            statement.executeUpdate();
+
+        }
+
+    }
+
+    public void updateTranslations(Map<String, String> translations)
+            throws SQLException {
+
+        if (translations.isEmpty()) {
+            return;
+        }
+
+        Connection connection = Database.getConnection();
 
         String sql = """
             UPDATE translations
@@ -101,13 +133,45 @@ public class TranslationRepository {
             WHERE source = ?
             """;
 
+        boolean autoCommit = connection.getAutoCommit();
+
+        connection.setAutoCommit(false);
+
         try (PreparedStatement statement =
-                     Database.getConnection().prepareStatement(sql)) {
+                     connection.prepareStatement(sql)) {
 
-            statement.setString(1, target);
-            statement.setString(2, source);
+            for (Map.Entry<String, String> entry : translations.entrySet()) {
 
-            statement.executeUpdate();
+                if (entry.getValue() == null) {
+                    continue;
+                }
+
+                String target = entry.getValue().trim();
+
+                if (target.isEmpty()) {
+                    continue;
+                }
+
+                statement.setString(1, target);
+                statement.setString(2, entry.getKey());
+
+                statement.addBatch();
+
+            }
+
+            statement.executeBatch();
+
+            connection.commit();
+
+        } catch (Exception ex) {
+
+            connection.rollback();
+
+            throw ex;
+
+        } finally {
+
+            connection.setAutoCommit(autoCommit);
 
         }
 
@@ -163,13 +227,14 @@ public class TranslationRepository {
         List<TranslationRecord> result = new ArrayList<>();
 
         String sql = """
-            SELECT
-                source,
-                target
-            FROM translations
-            WHERE translated = 1
-            AND target IS NOT NULL
-            """;
+    SELECT
+        id,
+        source,
+        target
+    FROM translations
+    WHERE translated = 1
+    AND target IS NOT NULL
+    """;
 
         try (PreparedStatement statement =
                      Database.getConnection().prepareStatement(sql);
@@ -179,9 +244,14 @@ public class TranslationRepository {
             while (rs.next()) {
 
                 TranslationRecord record =
-                        new TranslationRecord(rs.getString("source"));
+                        new TranslationRecord(
+                                rs.getLong("id"),
+                                rs.getString("source")
+                        );
 
-                record.setTarget(rs.getString("target"));
+                record.setTarget(
+                        rs.getString("target")
+                );
 
                 result.add(record);
 

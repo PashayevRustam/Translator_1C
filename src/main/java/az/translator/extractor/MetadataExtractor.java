@@ -63,5 +63,8 @@ public class MetadataExtractor {
     }
 
     public static void clear() {
+
+        records.clear();
+
     }
 }

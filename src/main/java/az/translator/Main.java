@@ -6,10 +6,11 @@ import az.translator.database.TranslationRepository;
 import az.translator.extractor.MetadataExtractor;
 import az.translator.importer.MetadataImporter;
 import az.translator.model.MetadataFile;
-import az.translator.model.TranslationRecord;
+import az.translator.openai.OpenAITranslator;
 import az.translator.parser.XmlProcessor;
 import az.translator.scanner.ProjectScanner;
-import az.translator.translator.GoogleTranslator;
+import az.translator.module.ModuleProcessor;
+import az.translator.module.ModuleImporter;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -49,11 +50,12 @@ public class Main {
 
         System.out.println("=== Перевод ===");
 
-//        GoogleTranslator translator = new GoogleTranslator();
-//
-//        translator.translateAll();
-//
-//        MetadataExtractor.clear();
+        OpenAITranslator translator =
+                new OpenAITranslator(Config.API_KEY);
+
+        translator.translateAll();
+
+        MetadataExtractor.clear();
 
         System.out.println("=== Импорт переводов ===");
 

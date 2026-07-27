@@ -6,7 +6,6 @@ import az.translator.extractor.MetadataExtractor;
 import az.translator.model.MetadataFile;
 import az.translator.parser.XmlProcessor;
 import az.translator.scanner.ProjectScanner;
-import az.translator.translator.GoogleTranslator;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -35,10 +34,6 @@ public class TranslationService {
         repository.saveAll(
                 MetadataExtractor.getRecords()
         );
-
-        GoogleTranslator translator = new GoogleTranslator();
-
-        translator.translateAll();
 
         System.out.println();
         System.out.println("SQLite обновлена.");

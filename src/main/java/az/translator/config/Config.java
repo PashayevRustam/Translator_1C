@@ -1,65 +1,19 @@
 package az.translator.config;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.Properties;
-
 public class Config {
 
-    private static final Properties properties =
-            new Properties();
-
-    static {
-
-        try (InputStream input =
-                     Config.class.getClassLoader()
-                             .getResourceAsStream("config.properties")) {
-
-            if (input == null) {
-                throw new RuntimeException(
-                        "config.properties не найден");
-            }
-
-            properties.load(input);
-
-        } catch (IOException e) {
-
-            throw new RuntimeException(e);
-
-        }
-
+    private Config() {
     }
 
-    public static String getApiKey() {
+    public static final String API_KEY =
+            "";
 
-        return properties.getProperty("google.api.key");
+    public static final String API_URL =
+            "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 
-    }
+    public static final String MODEL =
+            "gemini-3.5-flash-lite";
 
-    public static String getEndpoint() {
-
-        return properties.getProperty("google.endpoint");
-
-    }
-
-    public static String getSourceLanguage() {
-
-        return properties.getProperty("source.language");
-
-    }
-
-    public static String getTargetLanguage() {
-
-        return properties.getProperty("target.language");
-
-    }
-
-    public static int getBatchSize() {
-
-        return Integer.parseInt(
-                properties.getProperty("google.batch.size")
-        );
-
-    }
+    public static final int BATCH_SIZE = 40;
 
 }

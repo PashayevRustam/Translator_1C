@@ -15,7 +15,14 @@ public class ProjectScanner {
 
         Files.walk(root)
 
-                .filter(f -> f.toString().endsWith(".mdo"))
+                .filter(path -> {
+
+                    String name = path.getFileName().toString();
+
+                    return name.endsWith(".mdo")
+                            || name.equals("Form.form");
+
+                })
 
                 .forEach(file -> {
 

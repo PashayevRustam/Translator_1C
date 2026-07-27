@@ -20,131 +20,295 @@ public class NStrFinder {
 
         while (index < source.length()) {
 
-            int start = source.indexOf(FUNCTION_NAME, index);
+            int start = findFunction(source, index);
 
             if (start < 0) {
                 break;
             }
 
-            // Проверяем, что это именно вызов функции,
-            // а не часть идентификатора.
-            if (start > 0) {
+            int openBracket = skipSpaces(
+                    source,
+                    start + FUNCTION_NAME.length()
+            );
 
-                char previous = source.charAt(start - 1);
-
-                if (Character.isLetterOrDigit(previous)
-                        || previous == '_') {
-
-                    index = start + FUNCTION_NAME.length();
-
-                    continue;
-                }
-            }
-
-            int position = start + FUNCTION_NAME.length();
-
-            position = skipSpaces(source, position);
-
-            if (position >= source.length()
-                    || source.charAt(position) != '(') {
+            if (openBracket >= source.length()
+                    || source.charAt(openBracket) != '(') {
 
                 index = start + FUNCTION_NAME.length();
 
                 continue;
             }
 
-            int expressionStart = position + 1;
+            int closeBracket = findClosingBracket(
+                    source,
+                    openBracket
+            );
 
-            int level = 1;
-
-            boolean inString = false;
-
-            position++;
-
-            while (position < source.length()) {
-
-                char c = source.charAt(position);
-
-                if (inString) {
-
-                    if (c == '"') {
-
-                        if (position + 1 < source.length()
-                                && source.charAt(position + 1) == '"') {
-
-                            position += 2;
-
-                            continue;
-                        }
-
-                        inString = false;
-
-                        position++;
-
-                        continue;
-                    }
-
-                    position++;
-
-                    continue;
-                }
-
-                if (c == '"') {
-
-                    inString = true;
-
-                    position++;
-
-                    continue;
-                }
-
-                if (c == '(') {
-
-                    level++;
-
-                } else if (c == ')') {
-
-                    level--;
-
-                    if (level == 0) {
-
-                        String expression =
-                                source.substring(expressionStart, position);
-
-                        NStrExpression parsed =
-                                parser.parse(expression);
-
-                        result.add(
-                                new ModuleString(
-                                        start,
-                                        position + 1,
-                                        source.substring(start, position + 1),
-                                        parsed
-                                )
-                        );
-
-                        break;
-                    }
-                }
-
-                position++;
+            if (closeBracket < 0) {
+                break;
             }
 
-            index = position + 1;
+            String call =
+                    source.substring(
+                            openBracket + 1,
+                            closeBracket
+                    );
+
+            String firstArgument =
+                    extractFirstArgument(call);
+
+            if (firstArgument != null) {
+
+                NStrExpression expression =
+                        parser.parse(firstArgument);
+
+                result.add(
+                        new ModuleString(
+                                start,
+                                closeBracket + 1,
+                                source.substring(
+                                        start,
+                                        closeBracket + 1
+                                ),
+                                expression
+                        )
+                );
+            }
+
+            index = closeBracket + 1;
         }
 
         return result;
     }
 
-    private int skipSpaces(String source, int index) {
+    /**
+     * Поиск очередного вызова НСтр.
+     */
+    private int findFunction(String source, int fromIndex) {
 
-        while (index < source.length()
-                && Character.isWhitespace(source.charAt(index))) {
+        while (true) {
+
+            int pos =
+                    source.indexOf(
+                            FUNCTION_NAME,
+                            fromIndex
+                    );
+
+            if (pos < 0) {
+                return -1;
+            }
+
+            if (pos > 0) {
+
+                char previous =
+                        source.charAt(pos - 1);
+
+                if (Character.isLetterOrDigit(previous)
+                        || previous == '_') {
+
+                    fromIndex =
+                            pos + FUNCTION_NAME.length();
+
+                    continue;
+                }
+            }
+
+            return pos;
+        }
+    }
+
+    /**
+     * Находит закрывающую скобку вызова,
+     * учитывая вложенные скобки и строки.
+     */
+    private int findClosingBracket(
+            String source,
+            int openBracket) {
+
+        int level = 1;
+
+        boolean inString = false;
+
+        for (int i = openBracket + 1;
+             i < source.length();
+             i++) {
+
+            char c = source.charAt(i);
+
+            if (inString) {
+
+                if (c == '"') {
+
+                    if (i + 1 < source.length()
+                            && source.charAt(i + 1) == '"') {
+
+                        i++;
+
+                        continue;
+                    }
+
+                    inString = false;
+                }
+
+                continue;
+            }
+
+            if (c == '"') {
+
+                inString = true;
+
+                continue;
+            }
+
+            if (c == '(') {
+
+                level++;
+
+            } else if (c == ')') {
+
+                level--;
+
+                if (level == 0) {
+                    return i;
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * Возвращает первый параметр НСтр(...),
+     * уже склеенный в одну строку.
+     */
+    private String extractFirstArgument(String source) {
+
+        int index = skipSpaces(source, 0);
+
+        StringBuilder result = new StringBuilder();
+
+        while (index < source.length()) {
+
+            index = skipSpaces(source, index);
+
+            if (index >= source.length()) {
+                break;
+            }
+
+            if (source.charAt(index) != '"') {
+                break;
+            }
+
+            StringPart part = readString(source, index);
+
+            result.append(part.value);
+
+            index = skipSpaces(source, part.nextIndex);
+
+            if (index >= source.length()) {
+                break;
+            }
+
+            char c = source.charAt(index);
+
+            if (c == '+') {
+
+                index++;
+
+                continue;
+            }
+
+            if (c == ',') {
+                break;
+            }
+
+            break;
+        }
+
+        return result.toString();
+    }
+
+    /**
+     * Читает строковый литерал 1С.
+     *
+     * Поддерживает двойные кавычки "".
+     */
+    private StringPart readString(
+            String source,
+            int start) {
+
+        StringBuilder value =
+                new StringBuilder();
+
+        int index = start + 1;
+
+        while (index < source.length()) {
+
+            char c = source.charAt(index);
+
+            if (c == '"') {
+
+                if (index + 1 < source.length()
+                        && source.charAt(index + 1) == '"') {
+
+                    value.append('"');
+
+                    index += 2;
+
+                    continue;
+                }
+
+                index++;
+
+                break;
+            }
+
+            value.append(c);
+
+            index++;
+        }
+
+        return new StringPart(
+                value.toString(),
+                index
+        );
+    }
+
+    /**
+     * Результат чтения строки.
+     */
+    private static class StringPart {
+
+        private final String value;
+
+        private final int nextIndex;
+
+        private StringPart(
+                String value,
+                int nextIndex) {
+
+            this.value = value;
+            this.nextIndex = nextIndex;
+        }
+    }
+
+    /**
+     * Пропустить пробелы, табуляцию,
+     * переносы строк.
+     */
+    private int skipSpaces(
+            String source,
+            int index) {
+
+        while (index < source.length()) {
+
+            if (!Character.isWhitespace(source.charAt(index))) {
+                break;
+            }
 
             index++;
         }
 
         return index;
     }
-
 }

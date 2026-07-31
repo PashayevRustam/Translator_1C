@@ -21,7 +21,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
 
         Path project = Paths.get(
-                "\\\\fc1-fs01.fchain.local\\1C-Department\\Рустам\\1C_EDT\\RMK\\1С\\src"
+                "C:\\Users\\rpashayev\\AppData\\Local\\1C\\1cedtstart\\projects\\RMK\\1С_NEW\\src"
         );
 
         System.out.println("=== Поиск файлов ===");
@@ -48,12 +48,12 @@ public class Main {
 
         repository.saveAll(MetadataExtractor.getRecords());
 
-        System.out.println("=== Перевод ===");
-
-        OpenAITranslator translator =
-                new OpenAITranslator(Config.API_KEY);
-
-        translator.translateAll();
+//        System.out.println("=== Перевод ===");
+//
+//        OpenAITranslator translator =
+//                new OpenAITranslator(Config.API_KEY);
+//
+//        translator.translateAll();
 
         MetadataExtractor.clear();
 

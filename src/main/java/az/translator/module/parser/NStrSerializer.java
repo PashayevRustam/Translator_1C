@@ -34,7 +34,10 @@ public class NStrSerializer {
             return "";
         }
 
-        return value.replace("'", "''");
+        return value
+                .replace("\"", "\"\"") // экранирование двойных кавычек для строк 1С
+                .replace("'", "''");   // экранирование одинарных кавычек внутри НСтр
+
     }
 
 }
